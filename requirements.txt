@@ -1,0 +1,6 @@
+openai
+pypdf
+numpy
+streamlit
+python-dotenv
+pytest
