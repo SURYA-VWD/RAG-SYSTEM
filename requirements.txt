@@ -4,3 +4,8 @@ numpy
 streamlit
 python-dotenv
 pytest
+fastapi
+uvicorn
+mangum
+rank-bm25
+python-multipart

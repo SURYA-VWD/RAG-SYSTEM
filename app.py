@@ -1,10 +1,8 @@
 import streamlit as st
-
 from src.loader import load_from_upload
 from src.pipeline import RAGPipeline
 
-st.set_page_config(page_title="PDF Q&A", layout="wide")
-st.title("Ask a PDF")
+st.set_page_config(page_title="Copilot RAG Platform", page_icon="📄", layout="wide")
 
 
 @st.cache_resource
@@ -14,22 +12,85 @@ def get_pipeline():
 
 pipeline = get_pipeline()
 
-uploaded = st.file_uploader("Upload a PDF", type="pdf")
+# Sidebar Setup
+with st.sidebar:
+    st.title("📄 Copilot RAG Engine")
+    st.caption("Intelligent PDF Knowledge Base & Q&A")
 
-if uploaded is not None and st.button("Index this PDF"):
-    with st.spinner("Reading and indexing..."):
-        pages = load_from_upload(uploaded)
-        count = pipeline.ingest_pages(pages)
-    st.success(f"Indexed {len(pages)} pages into {count} chunks.")
+    st.subheader("1. Ingest Knowledge")
+    uploaded = st.file_uploader("Upload PDF Document", type="pdf")
 
-question = st.text_input("Your question")
+    if uploaded is not None and st.button("Index PDF Document", use_container_width=True):
+        with st.spinner("Processing PDF, extracting pages & embedding chunks..."):
+            pages = load_from_upload(uploaded)
+            count = pipeline.ingest_pages(pages)
+        st.success(f"Indexed **{uploaded.name}** into {count} chunks!")
 
-if question and st.button("Ask"):
-    with st.spinner("Searching..."):
-        answer = pipeline.ask(question)
-    st.subheader("Answer")
-    st.write(answer.text)
-    st.subheader("Sources")
-    for chunk, score in answer.sources:
-        with st.expander(f"Page {chunk.page_number} — score {score:.3f}"):
-            st.write(chunk.text)
+    st.divider()
+
+    st.subheader("2. Indexed Knowledge Base")
+    docs = pipeline.get_documents()
+    if not docs:
+        st.info("No PDF documents currently indexed.")
+    else:
+        for d in docs:
+            col1, col2 = st.columns([3, 1])
+            with col1:
+                st.write(f"📄 **{d['doc_name']}**")
+                st.caption(f"{d['page_count']} pages • {d['chunk_count']} chunks")
+            with col2:
+                if st.button("🗑️", key=f"del_{d['doc_name']}", help="Delete Document"):
+                    pipeline.delete_document(d['doc_name'])
+                    st.rerun()
+
+    st.divider()
+
+    st.subheader("3. Pipeline Settings")
+    top_k = st.slider("Top-K Sources", min_value=1, max_value=10, value=4)
+    model_choice = st.selectbox("LLM Model", ["gpt-4o-mini", "gpt-4o"], index=0)
+    use_hybrid = st.checkbox("Enable Hybrid Search (BM25 + Vector RRF)", value=True)
+
+# Main Section
+st.title("Copilot PDF Q&A Platform")
+st.markdown("Ask natural language questions against your uploaded PDF documentation with exact page citations.")
+
+# Initialize Chat History
+if "messages" not in st.session_state:
+    st.session_state.messages = []
+
+# Display conversation history
+for msg in st.session_state.messages:
+    with st.chat_message(msg["role"]):
+        st.markdown(msg["content"])
+
+# Chat Input
+if prompt := st.chat_input("Ask a question about your uploaded documents..."):
+    # Add user message
+    st.session_state.messages.append({"role": "user", "content": prompt})
+    with st.chat_message("user"):
+        st.markdown(prompt)
+
+    # Generate response
+    with st.chat_message("assistant"):
+        with st.spinner("Searching document context & generating response..."):
+            answer = pipeline.ask(
+                question=prompt,
+                k=top_k,
+                model=model_choice,
+                use_hybrid=use_hybrid,
+                history=[m for m in st.session_state.messages if m["role"] in ("user", "assistant")],
+            )
+
+        st.markdown(answer.text)
+
+        # Sources Expander
+        if answer.sources:
+            with st.expander("📚 View Retrieved Source Citations"):
+                for chunk, score in answer.sources:
+                    doc_name = getattr(chunk, "doc_name", "document.pdf")
+                    st.markdown(f"**Doc:** `{doc_name}` | **Page:** `{chunk.page_number}` | **Relevance Score:** `{score:.3f}`")
+                    st.info(chunk.text)
+
+    # Store assistant response
+    st.session_state.messages.append({"role": "assistant", "content": answer.text})
+
