@@ -2,3 +2,8 @@
 __pycache__/
 *.pyc
 .streamlit/
+.venv/
+.vercel/
+data/chunks.json
+data/vectors.npy
+
