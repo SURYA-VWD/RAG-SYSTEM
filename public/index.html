@@ -747,20 +747,9 @@
   <header class="navbar">
     <div class="nav-left">
       <div class="logo-icon">✨</div>
-      <div>
-        <div class="logo-title">
-          Copilot RAG <span class="logo-badge">Gemini & OpenAI</span>
-        </div>
+      <div class="logo-title">
+        Copilot RAG <span class="logo-badge">Gemini & OpenAI</span>
       </div>
-      <div class="search-mock">
-        🔍 Search PDF Knowledge...
-      </div>
-    </div>
-
-    <div class="nav-center">
-      <div class="nav-tab active">💬 Chat Feed</div>
-      <div class="nav-tab">📄 Documents</div>
-      <div class="nav-tab">📚 Citations</div>
     </div>
 
     <div class="nav-right">
@@ -768,7 +757,7 @@
         <span class="status-dot"></span>
         <span id="health-text">System Active</span>
       </div>
-      <button class="btn-icon" id="btn-settings" onclick="openModal()">⚙️ Settings</button>
+      <button class="btn-icon" id="btn-settings" onclick="openModal()" style="font-size: 0.85rem; padding: 0.45rem 1rem;">⚙️ Settings</button>
     </div>
   </header>
 
@@ -789,6 +778,7 @@
         <div class="key-card-subtext">
           Free key: <a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com</a>
         </div>
+        <button class="btn-icon" onclick="openModal()" style="width:100%; margin-top:0.6rem; justify-content:center; font-size:0.8rem; padding:0.4rem;">⚙️ Change Model & Settings</button>
       </div>
 
       <div>
