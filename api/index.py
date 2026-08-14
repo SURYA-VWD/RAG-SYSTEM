@@ -39,13 +39,18 @@ class ChatRequest(BaseModel):
     model: Optional[str] = None
     use_hybrid: Optional[bool] = True
     stream: Optional[bool] = False
+    api_key: Optional[str] = None
+    gemini_api_key: Optional[str] = None
 
 
 @app.get("/api/health")
 def health_check():
+    settings.require_key()
     return {
         "status": "healthy",
-        "api_key_configured": bool(settings.openai_api_key),
+        "api_key_configured": bool(settings.openai_api_key and settings.openai_api_key != "fallback-key"),
+        "gemini_api_key_configured": bool(settings.gemini_api_key or (settings.openai_api_key and settings.openai_api_key.startswith("AIza"))),
+        "base_url_configured": bool(settings.openai_base_url),
         "chunk_count": pipeline.chunk_count,
         "chat_model": settings.chat_model,
         "embedding_model": settings.embedding_model,
@@ -89,10 +94,20 @@ def chat(req: ChatRequest):
     if not req.question.strip():
         raise HTTPException(status_code=400, detail="Question cannot be empty.")
 
-    if not settings.openai_api_key:
+    if req.gemini_api_key:
+        settings.gemini_api_key = req.gemini_api_key
+        settings.openai_api_key = req.gemini_api_key
+        if not settings.openai_base_url:
+            settings.openai_base_url = "https://generativelanguage.googleapis.com/v1beta/openai/"
+    elif req.api_key:
+        settings.openai_api_key = req.api_key
+
+    settings.require_key()
+
+    if not settings.openai_api_key or settings.openai_api_key == "fallback-key":
         raise HTTPException(
             status_code=500,
-            detail="OPENAI_API_KEY is missing. Please add it to your environment variables.",
+            detail="GEMINI_API_KEY or OPENAI_API_KEY is missing. Please add your key in Settings or environment variables.",
         )
 
     if req.stream:

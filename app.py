@@ -1,8 +1,9 @@
 import streamlit as st
+from src.config import settings
 from src.loader import load_from_upload
 from src.pipeline import RAGPipeline
 
-st.set_page_config(page_title="Copilot RAG Platform", page_icon="📄", layout="wide")
+st.set_page_config(page_title="Copilot RAG Platform — Gemini Edition", page_icon="✨", layout="wide")
 
 
 @st.cache_resource
@@ -14,8 +15,22 @@ pipeline = get_pipeline()
 
 # Sidebar Setup
 with st.sidebar:
-    st.title("📄 Copilot RAG Engine")
-    st.caption("Intelligent PDF Knowledge Base & Q&A")
+    st.title("✨ Copilot RAG Engine")
+    st.caption("Intelligent PDF Knowledge Base & Q&A (Gemini & OpenAI)")
+
+    st.subheader("🔑 API Key Configuration")
+    gemini_input = st.text_input(
+        "Google Gemini API Key",
+        value=settings.gemini_api_key,
+        type="password",
+        help="Get your free Gemini API key from https://aistudio.google.com/",
+    )
+    if gemini_input:
+        settings.gemini_api_key = gemini_input
+        settings.openai_api_key = gemini_input
+        settings.require_key()
+
+    st.divider()
 
     st.subheader("1. Ingest Knowledge")
     uploaded = st.file_uploader("Upload PDF Document", type="pdf")
@@ -47,7 +62,17 @@ with st.sidebar:
 
     st.subheader("3. Pipeline Settings")
     top_k = st.slider("Top-K Sources", min_value=1, max_value=10, value=4)
-    model_choice = st.selectbox("LLM Model", ["gpt-4o-mini", "gpt-4o"], index=0)
+    model_choice = st.selectbox(
+        "LLM Model",
+        [
+            "gemini-2.5-flash",
+            "gemini-2.0-flash",
+            "gemini-1.5-flash",
+            "gpt-4o-mini",
+            "gpt-4o",
+        ],
+        index=0 if settings.gemini_api_key else 3,
+    )
     use_hybrid = st.checkbox("Enable Hybrid Search (BM25 + Vector RRF)", value=True)
 
 # Main Section
